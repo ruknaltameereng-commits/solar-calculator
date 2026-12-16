@@ -1,395 +1,492 @@
-import streamlit as st
-import math
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>حاسبة المنظومات الشمسية - النظام النهائي</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --primary: #0f4c81;
+      --primary-dark: #093256;
+      --accent: #0ea5e9;
+      --success: #15803d;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
 
-# ==========================================
-# 1. إعدادات الصفحة والقائمة الجانبية للتحكم
-# ==========================================
-st.set_page_config(
-    page_title="شركة ركن التعمير - حاسبة المنظومات الشمسية",
-    page_icon="☀️",
-    layout="wide"
-)
+    * {
+      box-sizing: border-box;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    }
 
-# مفتاح تحكم لإظهار أو إخفاء المعادلات الحسابية
-with st.sidebar:
-    st.header("⚙️ إعدادات العرض")
-    show_formulas = st.toggle("إظهار المعادلات والآلية الحسابية", value=False)
-    st.caption("تفعيل هذا الخيار سيظهر الشرح الرياضي والمعادلات المستخدمة في الحسابات.")
+    body {
+      margin: 0;
+      padding: 20px;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
 
-# ==========================================
-# 2. البيانات الفنية الرسمية والأسعار
-# ==========================================
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+    }
 
-PANEL_OPTIONS = [
-    {"brand": "Jinko Solar 725W (Voc 49.12V)", "power_w": 725, "price": 175, "max_string_size": 9},
-    {"brand": "Longi Solar 640W (Voc 53.70V)", "power_w": 640, "price": 165, "max_string_size": 8}
-]
+    .header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #fff;
+      padding: 24px;
+      border-radius: 14px;
+      margin-bottom: 20px;
+      box-shadow: 0 8px 24px rgba(15, 76, 129, 0.18);
+    }
 
-DC_ACCESSORIES_PRICE_PER_STRING = 30
-EARTHING_SYSTEM_PRICE = 160
+    .header h1 {
+      margin: 0 0 6px;
+      font-size: 1.5rem;
+    }
 
-INVERTER_BRANDS = [
-    # Hybrid Inverters
-    {"brand": "Deye Hybrid", "model": "SUN-5K-SG04LP1-EU-SM2", "power_kw": 5.0, "price": 750, "phase": "single", "type": "Hybrid", "max_charge_idc": 120, "cable_spec": "4 x 4 mm²"},
-    {"brand": "Deye Hybrid", "model": "SUN-6K-SG04LP1-EU-SM2", "power_kw": 6.0, "price": 875, "phase": "single", "type": "Hybrid", "max_charge_idc": 135, "cable_spec": "4 x 6 mm²"},
-    {"brand": "Deye Hybrid", "model": "SUN-8K-SG05LP1-EU-SM2", "power_kw": 8.0, "price": 1225, "phase": "single", "type": "Hybrid", "max_charge_idc": 190, "cable_spec": "4 x 10 mm²"},
-    {"brand": "Deye Hybrid", "model": "SUN-12K-SG02LP1-EU-AM3", "power_kw": 12.0, "price": 1800, "phase": "single", "type": "Hybrid", "max_charge_idc": 250, "cable_spec": "4 x 16 mm²"},
-    {"brand": "Deye Hybrid", "model": "SUN-16K-SG01LP1-EU", "power_kw": 16.0, "price": 2000, "phase": "single", "type": "Hybrid", "max_charge_idc": 290, "cable_spec": "4 x 16 mm²"},
+    .header p {
+      margin: 0;
+      opacity: 0.9;
+      font-size: 0.95rem;
+    }
 
-    {"brand": "Solis Hybrid", "model": "S6-EH1P5K-L-PLUS", "power_kw": 5.0, "price": 750, "phase": "single", "type": "Hybrid", "max_charge_idc": 112, "cable_spec": "4 x 4 mm²"},
-    {"brand": "Solis Hybrid", "model": "S6-EH1P6K-L-PLUS", "power_kw": 6.0, "price": 800, "phase": "single", "type": "Hybrid", "max_charge_idc": 135, "cable_spec": "4 x 6 mm²"},
-    {"brand": "Solis Hybrid", "model": "S6-EH1P8K-L-PLUS", "power_kw": 8.0, "price": 1300, "phase": "single", "type": "Hybrid", "max_charge_idc": 190, "cable_spec": "4 x 10 mm²"},
-    {"brand": "Solis Hybrid", "model": "S6-EH1P10K-L-PLUS", "power_kw": 10.0, "price": 1650, "phase": "single", "type": "Hybrid", "max_charge_idc": 210, "cable_spec": "4 x 10 mm²"},
-    {"brand": "Solis Hybrid", "model": "S6-EH1P12K03-NV-YD-L", "power_kw": 12.0, "price": 1900, "phase": "single", "type": "Hybrid", "max_charge_idc": 250, "cable_spec": "4 x 16 mm²"},
-    {"brand": "Solis Hybrid", "model": "S6-EH1P16K03-NV-YD-L", "power_kw": 16.0, "price": 2100, "phase": "single", "type": "Hybrid", "max_charge_idc": 290, "cable_spec": "4 x 16 mm²"},
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+    }
 
-    # Off-Grid Inverters
-    {"brand": "Deye Off-Grid", "model": "SUN-6K-OG", "power_kw": 6.0, "price": 700, "phase": "single", "type": "Off-Grid", "max_charge_idc": 120, "cable_spec": "4 x 4 mm²"},
-    {"brand": "SRNE Off-Grid", "model": "SRNE-16K-IP20", "power_kw": 16.0, "price": 1600, "phase": "single", "type": "Off-Grid", "max_charge_idc": 200, "cable_spec": "4 x 10 mm²"},
-    {"brand": "Growatt Off-Grid", "model": "SPF 5000 ES", "power_kw": 5.0, "price": 650, "phase": "single", "type": "Off-Grid", "max_charge_idc": 100, "cable_spec": "4 x 4 mm²"},
+    .card h2 {
+      margin: 0 0 16px;
+      font-size: 1.15rem;
+      color: var(--primary);
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 10px;
+    }
 
-    # On-Grid Inverters
-    {"brand": "Solis On-Grid", "model": "S6-GR1P5K", "power_kw": 5.0, "price": 500, "phase": "single", "type": "On-Grid", "max_charge_idc": 0, "cable_spec": "4 x 4 mm²"},
-    {"brand": "Solis On-Grid", "model": "S6-GR1P10K", "power_kw": 10.0, "price": 950, "phase": "single", "type": "On-Grid", "max_charge_idc": 0, "cable_spec": "4 x 10 mm²"},
-    {"brand": "Deye On-Grid", "model": "SUN-16K-G04", "power_kw": 16.0, "price": 1300, "phase": "single", "type": "On-Grid", "max_charge_idc": 0, "cable_spec": "4 x 16 mm²"},
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+    }
 
-    # High Voltage / 3-Phase Systems
-    {"brand": "Deye HV 3-Phase", "model": "SUN-30K-SG01HP3", "power_kw": 30.0, "price": 3800, "phase": "three", "type": "Hybrid", "max_charge_idc": 100, "cable_spec": "4 x 16 mm²"},
-    {"brand": "Deye HV 3-Phase", "model": "SUN-50K-SG01HP3", "power_kw": 50.0, "price": 5200, "phase": "three", "type": "Hybrid", "max_charge_idc": 150, "cable_spec": "4 x 25 mm²"}
-]
+    .field label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 6px;
+      font-size: 0.9rem;
+    }
 
-# قاعدة بيانات البطاريات المعتمدة حصراً (AOKLY & BICODI)
-BATTERIES = [
-    # AOKLY
-    {"name": "AOKLY", "type": "عادية", "capacity_kwh": 5.2, "price": 725},
-    {"name": "AOKLY", "type": "جداري", "capacity_kwh": 10.24, "price": 1400},
-    {"name": "AOKLY", "type": "أرضي", "capacity_kwh": 10.24, "price": 1420},
-    {"name": "AOKLY", "type": "عادية", "capacity_kwh": 15.36, "price": 1650},
-    # BICODI
-    {"name": "BICODI", "type": "عادية", "capacity_kwh": 5.2, "price": 700},
-    {"name": "BICODI", "type": "جداري", "capacity_kwh": 10.24, "price": 1400},
-    {"name": "BICODI", "type": "أرضي", "capacity_kwh": 10.24, "price": 1420},
-    {"name": "BICODI", "type": "عادية", "capacity_kwh": 11.78, "price": 1475},
-    {"name": "BICODI", "type": "عادية", "capacity_kwh": 16.1, "price": 1800},
-    {"name": "BICODI", "type": "عادية", "capacity_kwh": 17.66, "price": 1950},
-]
+    .field input,
+    .field select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: #fff;
+    }
 
-# ==========================================
-# 3. الدوال الحسابية
-# ==========================================
-def get_ac_board_price(current_amp):
-    if 8 <= current_amp <= 15:
-        return 125
-    elif 15 < current_amp <= 25:
-        return 160
-    elif 25 < current_amp <= 40:
-        return 180
-    elif 40 < current_amp <= 60:
-        return 250
-    elif 80 <= current_amp <= 120:
-        return 350
-    elif 120 < current_amp <= 150:
-        return 450
-    else:
-        return 550
+    .checkbox-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px dashed var(--border);
+    }
 
-def calculate_panels_auto(day_current, required_battery_kwh, selected_panel):
-    panel_watt = selected_panel["power_w"]
-    max_string = selected_panel["max_string_size"]
-    
-    day_power_w = day_current * 230 * 1.3
-    charging_power_w = (required_battery_kwh * 1000) / 9.0
-    
-    total_panels_raw = (day_power_w + charging_power_w) / panel_watt
-    target_panels = math.ceil(total_panels_raw)
-    
-    for num_strings in range(1, 15):
-        panels_per_string = math.ceil(target_panels / num_strings)
-        if panels_per_string <= max_string:
-            return panels_per_string * num_strings, num_strings, panels_per_string
-    return target_panels, 1, target_panels
+    .checkbox-row label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.92rem;
+    }
 
-def determine_inverter_size_and_qty(req_kw, target_phase, sys_type="Hybrid"):
-    filtered_inverters = [inv for inv in INVERTER_BRANDS if inv["phase"] == target_phase and inv["type"] == sys_type]
-    
-    if not filtered_inverters:
-        filtered_inverters = [inv for inv in INVERTER_BRANDS if inv["phase"] == target_phase]
+    .btn-calc {
+      margin-top: 18px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 12px 26px;
+      border-radius: 9px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.2s ease;
+    }
 
-    best_option = None
-    min_qty = 999
-    min_price = 999999
-    
-    for inv in filtered_inverters:
-        for qty in range(1, 5):
-            total_power = inv["power_kw"] * qty
-            if total_power >= req_kw:
-                if qty < min_qty or (qty == min_qty and inv["price"] * qty < min_price):
-                    min_qty = qty
-                    min_price = inv["price"] * qty
-                    best_option = {"target_power_kw": inv["power_kw"], "qty": qty}
-                    
-    return best_option
+    .btn-calc:hover {
+      background: var(--primary-dark);
+    }
 
-def determine_battery_size_and_qty(req_kwh):
-    all_combos = []
-    for bat in BATTERIES:
-        for qty in range(1, 6):
-            total_cap = bat["capacity_kwh"] * qty
-            diff = total_cap - req_kwh
-            if diff >= -0.2:  # السماح بنسبة بسيطة جداً
-                all_combos.append({
-                    "bat": bat,
-                    "unit_cap": bat["capacity_kwh"],
-                    "qty": qty,
-                    "total_cap": round(total_cap, 2),
-                    "diff": diff
-                })
-    
-    if all_combos:
-        # ترتيب حسب الأقرب للحاجة أولاً، ثم حسب التكلفة والعدد الأقل
-        all_combos.sort(key=lambda x: (x["diff"], x["qty"]))
-        return all_combos[0]
-    return {"bat": BATTERIES[1], "unit_cap": 10.24, "qty": 1, "total_cap": 10.24}
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
 
-# ==========================================
-# 4. واجهة المستخدم (User Interface)
-# ==========================================
-st.title("☀️ حاسبة وتصميم المنظومات الشمسية - شركة ركن التعمير")
-st.caption("برمجة وتصميم هندسي مخصص للحسابات الدقيقة واختيار الأجهزة والتعديل التفاعلي")
+    .stat-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
 
-st.markdown("---")
+    .stat-box .title {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
 
-# 1. إدخال أحمال المنظومة
-st.subheader("📥 1. إدخال أحمال المنظومة")
-col1, col2, col3 = st.columns(3)
+    .stat-box .val {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-top: 4px;
+    }
 
-with col1:
-    day_amp = st.number_input("أمبير النهار (ن)", min_value=1, max_value=300, value=100, step=1)
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
 
-with col2:
-    night_amp = st.number_input("أمبير الليل (ل)", min_value=1, max_value=300, value=60, step=1)
+    th, td {
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+      font-size: 0.93rem;
+    }
 
-with col3:
-    night_hours = st.number_input("ساعات التشغيل الليلي (س)", min_value=1, max_value=24, value=4, step=1)
+    th {
+      background: #f1f5f9;
+      color: var(--primary);
+      font-weight: 700;
+    }
 
-is_hv_3ph = st.checkbox("تطبيق نظام HV-3PH (ثلاثي الأطوار / High Voltage)", value=False)
+    .total-row td {
+      background: #ecfdf5;
+      color: var(--success);
+      font-weight: 800;
+      font-size: 1.05rem;
+      border-top: 2px solid #86efac;
+    }
 
-st.markdown("---")
+    .note {
+      margin-top: 14px;
+      padding: 12px 14px;
+      background: #f0f9ff;
+      border-right: 4px solid var(--accent);
+      border-radius: 8px;
+      font-size: 0.9rem;
+      color: #0c4a6e;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>حاسبة المنظومات الشمسية المتكاملة</h1>
+      <p>لوح 640W ($175) • حد أقصى 9 ألواح للسلسلة مع مساواة الألواح • ملحقات DC ($30/سلسلة) • بورد AC ($24) • تأريض ($160)</p>
+    </div>
 
-# 2. الحسابات التلقائية الأولية
-load_kw = (day_amp * 230) / 1000.0
-recommended_kw = load_kw * 1.2
-req_kwh = night_amp * 0.285 * night_hours
-target_phase = "three" if is_hv_3ph else "single"
+    <div class="card">
+      <h2>1. معطيات طلب الزبون</h2>
+      <div class="grid">
+        <div class="field">
+          <label for="dayAmps">الحمل النهاري (أمبير)</label>
+          <input type="number" id="dayAmps" value="25" min="1" step="1" />
+        </div>
+        <div class="field">
+          <label for="nightAmps">الحمل الليلي (أمبير)</label>
+          <input type="number" id="nightAmps" value="15" min="0" step="1" />
+        </div>
+        <div class="field">
+          <label for="nightHours">ساعات التشغيل الليلي</label>
+          <input type="number" id="nightHours" value="4" min="0" step="0.5" />
+        </div>
+        <div class="field">
+          <label for="chargeMode">طريقة الشحن</label>
+          <select id="chargeMode">
+            <option value="hybrid" selected>ألواح + شبكة وطنية</option>
+            <option value="solar">ألواح فقط</option>
+          </select>
+        </div>
+      </div>
 
-# 3. قسم خيارات التعديل اليدوي المباشر
-st.subheader("⚙️ 2. تحديد نوع المنظومة والماركات والمواصفات")
+      <div class="checkbox-row">
+        <label>
+          <input type="checkbox" id="economyMode" />
+          منظومة اقتصادية (Growatt عند التوفر)
+        </label>
+        <label>
+          <input type="checkbox" id="hvMode" />
+          نظام جهد عالي (High Voltage)
+        </label>
+      </div>
 
-col_p, col_i, col_b = st.columns(3)
+      <button class="btn-calc" onclick="calculateSystem()">احسب المنظومة الآن</button>
+    </div>
 
-# --- اختيار اللوح والتعديل اليدوي ---
-with col_p:
-    st.markdown("##### ☀️ الألواح الشمسية")
-    panel_names = [f"{p['brand']} - (${p['price']})" for p in PANEL_OPTIONS]
-    selected_p_str = st.selectbox("نوع اللوح:", options=panel_names)
-    chosen_panel = PANEL_OPTIONS[panel_names.index(selected_p_str)]
-    
-    auto_panels, auto_strings, auto_per_string = calculate_panels_auto(day_amp, req_kwh, chosen_panel)
-    
-    override_panels = st.checkbox("تعديل يدوي على عدد الألواح")
-    if override_panels:
-        final_panels = st.number_input("حدد عدد الألواح المطلوب:", min_value=1, max_value=200, value=auto_panels, step=1)
-    else:
-        final_panels = auto_panels
+    <div class="card" id="resultCard">
+      <h2>2. نتائج التحليل الفني وكشف التكلفة (بدون أجور النصب)</h2>
+      <div class="stats" id="statsGrid"></div>
 
-# --- اختيار نوع المنظومة وماركة الإنفرتر ---
-with col_i:
-    st.markdown("##### 🔌 الإنفرتر الهجين / العاكس")
-    
-    selected_system_type = st.selectbox(
-        "نوع نظام الإنفرتر:",
-        options=["Hybrid", "Off-Grid", "On-Grid"],
-        index=0
-    )
-    
-    inv_spec = determine_inverter_size_and_qty(recommended_kw, target_phase, sys_type=selected_system_type)
-    
-    if inv_spec:
-        target_size = inv_spec["target_power_kw"]
-        inv_qty = inv_spec["qty"]
-        total_power = target_size * inv_qty
-        
-        st.info(f"📌 **قدرة الجهاز المناسب:** `{target_size} kW` | **العدد:** `{inv_qty}` (إجمالي `{total_power} kW`)")
-        
-        matching_brands = [
-            inv for inv in INVERTER_BRANDS 
-            if inv["phase"] == target_phase and inv["power_kw"] == target_size and inv["type"] == selected_system_type
-        ]
-        
-        if not matching_brands:
-            matching_brands = [
-                inv for inv in INVERTER_BRANDS 
-                if inv["phase"] == target_phase and inv["power_kw"] == target_size
-            ]
-        
-        if matching_brands:
-            brand_options = [f"{inv['brand']} [{inv['model']}] - (${inv['price'] * inv_qty} إجمالي)" for inv in matching_brands]
-            selected_brand_str = st.selectbox(
-                f"اختر الماركة المتوفرة بحجم ({target_size} kW):",
-                options=brand_options
-            )
-            chosen_single_inv = matching_brands[brand_options.index(selected_brand_str)]
-            
-            chosen_inv_combo = {
-                "inverter": chosen_single_inv,
-                "qty": inv_qty,
-                "total_power": total_power,
-                "total_price": chosen_single_inv["price"] * inv_qty
-            }
-        else:
-            st.warning(f"لا تتوفر ماركات حالياً بحجم {target_size} kW.")
-            chosen_inv_combo = None
-    else:
-        st.error("الحمل كبير جداً، يرجى مراجعة المهندس المختص.")
-        chosen_inv_combo = None
+      <table>
+        <thead>
+          <tr>
+            <th>الفقرة</th>
+            <th>المواصفات والتفاصيل</th>
+            <th>التكلفة ($)</th>
+          </tr>
+        </thead>
+        <tbody id="costBody"></tbody>
+      </table>
 
-# --- اختيار البطارية المناسبة بناءً على الحمل وتحديد الماركة ---
-with col_b:
-    st.markdown("##### 🔋 بنك البطاريات")
-    
-    if selected_system_type == "On-Grid":
-        st.caption("ℹ️ نظام On-Grid لا يحتاج إلى بطاريات لتخزين الطاقة.")
-        chosen_bat = {"brand": "بدون بطاريات (نظام On-Grid)", "unit_cap": 0, "total_cap": 0, "qty": 0, "unit_price": 0, "total_price": 0}
-    else:
-        bat_spec = determine_battery_size_and_qty(req_kwh)
-        target_bat_cap = bat_spec["unit_cap"]
-        bat_qty = bat_spec["qty"]
-        total_bat_cap = bat_spec["total_cap"]
-        
-        st.info(f"📌 **حجم البطارية المناسب:** `{target_bat_cap} kWh` | **العدد:** `{bat_qty}` (إجمالي `{total_bat_cap} kWh`)")
-        
-        bat_brand_options = [
-            f"{b['name']} ({b['capacity_kwh']} kWh{' - ' + b['type'] if b['type'] != 'عادية' else ''}) - (${b['price'] * bat_qty} إجمالي)" 
-            for b in BATTERIES
-        ]
-        
-        # البحث عن الفهرس الافتراضي الأقرب
-        default_index = 0
-        for idx, b in enumerate(BATTERIES):
-            if b["capacity_kwh"] == target_bat_cap:
-                default_index = idx
-                break
+      <div class="note" id="technicalNote"></div>
+    </div>
+  </div>
 
-        selected_bat_brand_str = st.selectbox(
-            "اختر البطارية المناسبة:",
-            options=bat_brand_options,
-            index=default_index
-        )
-        chosen_single_bat = BATTERIES[bat_brand_options.index(selected_bat_brand_str)]
-        
-        chosen_bat = {
-            "brand": f"{chosen_single_bat['name']} ({chosen_single_bat['type']})" if chosen_single_bat['type'] != 'عادية' else chosen_single_bat['name'],
-            "unit_cap": chosen_single_bat["capacity_kwh"],
-            "total_cap": chosen_single_bat["capacity_kwh"] * bat_qty,
-            "qty": bat_qty,
-            "unit_price": chosen_single_bat["price"],
-            "total_price": chosen_single_bat["price"] * bat_qty
+  <script>
+    const CONSTANTS = {
+      voltage: 230,
+      batteryFactor: 0.285,
+      sunHours: 9,
+      lossFactor: 0.9,
+      panelWatts: 640,
+      panelPrice: 175,
+      maxPanelsPerString: 9,
+      dcAccessoryPerString: 30, // قاطع 5$ + 2 MC4 (2$) + فيوز 3$ + أنابيب 20m (20$)
+      dcWireMetersPerString: 40,
+      acBoardPrice: 24,       // قاطع 60A (6$) + 2 حماية ذكية (18$)
+      earthingPrice: 160      // وتد 20$ + سلك 30m (100$) + مادة 20$ + أجور 20$
+    };
+
+    // تقسيم الألواح بالتساوي مع حد أقصى 9 ألواح للسلسلة (أو حتى 16 في وضع HV عند الحاجة)
+    function distributePanelsEqual(targetPanels, isHV) {
+      if (targetPanels <= 0) return { panels: 0, strings: 0, perString: 0 };
+
+      if (isHV && targetPanels >= 32) {
+        // توزيع متساوٍ بجهد عالي مع مراعاة عدم تجاوز 16 لوح للسلسلة
+        let strings = Math.ceil(targetPanels / 16);
+        while (targetPanels % strings !== 0) {
+          targetPanels++;
+          strings = Math.ceil(targetPanels / 16);
         }
+        return {
+          panels: targetPanels,
+          strings,
+          perString: targetPanels / strings
+        };
+      }
 
-st.markdown("---")
+      // القاعدة القياسية: حد أقصى 9 ألواح للسلسلة + مساواة عدد الألواح في جميع السلاسل
+      let panels = targetPanels;
+      let strings = Math.ceil(panels / CONSTANTS.maxPanelsPerString);
+      while (panels % strings !== 0) {
+        panels++;
+        strings = Math.ceil(panels / CONSTANTS.maxPanelsPerString);
+      }
 
-# 4. زر الحساب وإظهار النتائج
-if st.button("🚀 عرض نتائج المنظومة والتكلفة الإجمالية", type="primary", use_container_width=True):
-    if chosen_inv_combo is None:
-        st.error("يرجى اختيار ماركة إنفرتر متوفرة أولاً.")
-    else:
-        # حسابات السلاسل والتكاليف
-        max_string = chosen_panel["max_string_size"]
-        num_strings = math.ceil(final_panels / max_string)
-        
-        ac_board_cost = get_ac_board_price(day_amp)
-        panels_cost = final_panels * chosen_panel["price"]
-        dc_acc_cost = num_strings * DC_ACCESSORIES_PRICE_PER_STRING
-        inv_cost = chosen_inv_combo["total_price"]
-        bat_cost = chosen_bat["total_price"]
-        
-        total_cost = panels_cost + dc_acc_cost + inv_cost + bat_cost + ac_board_cost + EARTHING_SYSTEM_PRICE
-        
-        single_inv = chosen_inv_combo["inverter"]
-        inv_qty = chosen_inv_combo["qty"]
-        total_inv_kw = chosen_inv_combo["total_power"]
-        
-        actual_charge_idc = single_inv["max_charge_idc"] * 0.80 * inv_qty
-        charge_power_w = actual_charge_idc * 51.5
-        charge_iac_210v = charge_power_w / (210.0 * 0.95) if charge_power_w > 0 else 0
+      return {
+        panels,
+        strings,
+        perString: panels / strings
+      };
+    }
 
-        # ====================================================
-        # 📐 عرض المعادلات الرياضية (إذا تم تفعيل الخيار من قبلك)
-        # ====================================================
-        if show_formulas:
-            st.subheader("📐 المعادلات الرياضية والآلية الحسابية للمنظومة")
-            day_p_val = day_amp * 230 * 1.3
-            chg_p_val = (req_kwh * 1000) / 9.0
-            
-            st.write(f"1. قدرة أحمال النهار المطلوبة: **{load_kw:.2f} kW**")
-            st.latex(r"\text{Load Power (kW)} = \frac{\text{Day Amp} \times 230}{1000}")
-            
-            st.write(f"2. السعة المطلوبة للبطاريات ليلاً: **{req_kwh:.2f} kWh**")
-            st.latex(r"\text{Battery kWh} = \text{Night Amp} \times 0.285 \times \text{Night Hours}")
-            
-            st.write(f"3. إجمالي الألواح الشمسية المطلوبة: **{final_panels} لوحاً**")
-            st.latex(rf"\text{{Day Power}} = {day_amp} \times 230 \times 1.3 = {day_p_val:.0f}\text{{ W}}")
-            st.latex(rf"\text{{Charging Power}} = \frac{{{req_kwh:.2f} \times 1000}}{{9.0}} = {chg_p_val:.0f}\text{{ W}}")
-            
-            st.write(f"4. حساب تيار الشحن المسحوب من الوطنية (AC): **{charge_iac_210v:.1f} A**")
-            st.latex(rf"\text{{DC Charge Current (80\%)}} = {actual_charge_idc:.1f}\text{{ A (DC)}}")
-            st.latex(rf"\text{{AC Current at 210V}} = \frac{{{actual_charge_idc:.1f} \times 51.5}}{{210 \times 0.95}} = {charge_iac_210v:.1f}\text{{ A (AC)}}")
-            st.markdown("---")
+    function selectInverter(peakKwWithMargin, isEconomy, isHV) {
+      if (isHV) {
+        if (peakKwWithMargin <= 32) {
+          return { name: "Deye HV 30kW Three-Phase Hybrid", price: 3800 };
+        }
+        return { name: "Deye HV 50kW Three-Phase Hybrid", price: 5200 };
+      }
 
-        # ----------------------------------------------------
-        # التنبيهات والاقتراحات الفنية
-        # ----------------------------------------------------
-        st.subheader("💡 التنبيهات والاقتراحات الفنية")
-        
-        st.success(f"✅ **الإنفرتر المختار:** تم اختيار **({inv_qty})** جهاز من نوع **[{single_inv['type']}]** ماركة **{single_inv['brand']}** موديل **[{single_inv['model']}]** بحجم **{single_inv['power_kw']} kW** لكل جهاز (إجمالي قدرة **{total_inv_kw} kW**).")
-            
-        if selected_system_type != "On-Grid":
-            actual_hours = chosen_bat["total_cap"] / (0.285 * night_amp) if night_amp > 0 else 0
-            actual_amp_available = chosen_bat["total_cap"] / (0.285 * night_hours) if night_hours > 0 else 0
-            
-            if chosen_bat["total_cap"] < req_kwh * 0.95:
-                st.warning(f"⚠️ **تنبيه سعة البطارية:** سعة البطارية المختارة ({chosen_bat['total_cap']} kWh) أقل من المطلوب ليلاً ({req_kwh:.2f} kWh). ستكفي لتشغيل {night_amp} أمبير لمدة **{actual_hours:.2f} ساعة فقط** بدلاً من {night_hours} ساعات.")
-            else:
-                st.success(f"✅ **البطارية المختارة:** تم اختيار **({chosen_bat['qty']})** بطارية ماركة **{chosen_bat['brand']}** بسعة **{chosen_bat['unit_cap']} kWh** لكل وحدة (إجمالي سعة **{chosen_bat['total_cap']} kWh**).")
+      if (peakKwWithMargin <= 6.5) {
+        if (isEconomy) {
+          return { name: "Growatt Hybrid 6kW (اقتصادي)", price: 950 };
+        }
+        return { name: "Deye / Solis Hybrid 6kW", price: 1350 };
+      }
 
-            st.markdown("---")
+      if (peakKwWithMargin <= 8.5) {
+        return { name: "Deye / Solis Hybrid 8kW", price: 1550 };
+      }
 
-            st.info(f"ℹ️ **ملاحظة حسابية (1):** كمية الأمبيرات التي يمكن أخذها من بنك البطاريات المختار خلال ({night_hours}) ساعات هي: **{actual_amp_available:.2f} أمبير**.")
-            st.info(f"ℹ️ **ملاحظة حسابية (2):** عدد الساعات التي يمكن خلالها استخدام بنك البطاريات المختار عند سحب ({night_amp}) أمبير هي: **{int(actual_hours)} ساعات و {int((actual_hours % 1) * 60)} دقيقة**.")
-            
-            if charge_iac_210v > 0:
-                st.warning(
-                    f"🔌 **ملاحظة توصيل كابل الشحن من الشبكة الوطنية (210V):**\n\n"
-                    f"عند ضبط تيار الشحن على النسبة الآمنة **80%** للأجهزة ({actual_charge_idc:.1f}A DC إجمالي)، "
-                    f"يكون تيار الـ AC الإجمالي المسحوب من الوطنية حوالي **{charge_iac_210v:.1f} أمبير**.\n\n"
-                    f"📌 **المقطع الأدنى المعتمد لكابل الـ AC الرباعي (4-Core):** **({single_inv['cable_spec']}) لكل إنفرتر**."
-                )
+      if (peakKwWithMargin <= 11.5) {
+        if (isEconomy) {
+          return { name: "Growatt Hybrid 10kW (اقتصادي)", price: 1100 };
+        }
+        return { name: "Deye Hybrid 10kW", price: 1750 };
+      }
 
-        st.markdown("---")
+      if (peakKwWithMargin <= 14.5) {
+        return { name: "Deye Hybrid 12kW Single Phase", price: 1900 };
+      }
 
-        # جدول المواد والتفاصيل
-        st.subheader("📋 جدول المواد والتفاصيل - شركة ركن التعمير")
-        
-        table_data = [
-            {"المكون / الملحق": "الألواح الشمسية", "المواصفات والوصف": f"لوح {chosen_panel['brand']} (شامل الهيكل والتركيب)", "الكمية": f"{final_panels} لوحاً", "سعر الوحدة ($)": f"${chosen_panel['price']}", "الإجمالي ($)": f"${panels_cost}"},
-            {"المكون / الملحق": "ملحقات الـ DC", "المواصفات والوصف": "أسلاك + قواطع + فيوزات + MC4 + أنابيب", "الكمية": f"{num_strings} سلاسل", "سعر الوحدة ($)": f"${DC_ACCESSORIES_PRICE_PER_STRING}", "الإجمالي ($)": f"${dc_acc_cost}"},
-            {"المكون / الملحق": "العاكس / الإنفرتر", "المواصفات والوصف": f"{inv_qty}x {single_inv['brand']} ({single_inv['model']}) - [{single_inv['type']}]", "الكمية": f"{inv_qty}", "سعر الوحدة ($)": f"${single_inv['price']}", "الإجمالي ($)": f"${inv_cost}"},
-            {"المكون / الملحق": "بنك البطاريات", "المواصفات والوصف": f"{chosen_bat['brand']} ({chosen_bat['unit_cap']} kWh)" if chosen_bat['qty'] > 0 else "بدون بطاريات", "الكمية": f"{chosen_bat['qty']}", "سعر الوحدة ($)": f"${chosen_bat['unit_price']}", "الإجمالي ($)": f"${bat_cost}"},
-            {"المكون / الملحق": "بورد الـ AC", "المواصفات والوصف": f"بورد حماية وتوازي AC لغاية ({day_amp}A)", "الكمية": "1", "سعر الوحدة ($)": f"${ac_board_cost}", "الإجمالي ($)": f"${ac_board_cost}"},
-            {"المكون / الملحق": "منظومة التأريض", "المواصفات والوصف": "وتد نحاسي + أسلاك 30m + مادة تأريض + الحفر والربط", "الكمية": "1", "سعر الوحدة ($)": f"${EARTHING_SYSTEM_PRICE}", "الإجمالي ($)": f"${EARTHING_SYSTEM_PRICE}"},
-        ]
-        
-        st.table(table_data)
+      const numUnits = Math.ceil(peakKwWithMargin / 10);
+      const unitPrice = 1750;
+      return {
+        name: `ربط ${numUnits} عواكس Deye 10kW بالتوازي (${numUnits * 10}kW)`,
+        price: numUnits * unitPrice
+      };
+    }
 
-        st.subheader("💰 الكلفة الإجمالية النهائية")
-        st.success(f"**الكلفة الإجمالية المباشرة للمشروع بناءً على اختيار الماركات: ${total_cost:,}**")
+    function selectBatteryBank(requiredKwh, isHV) {
+      if (requiredKwh <= 0) {
+        return { name: "بدون بطاريات", totalKwh: 0, price: 0 };
+      }
+
+      if (isHV) {
+        if (requiredKwh <= 116) {
+          return { name: "AOKLY HV Battery Rack (115 kWh + BMS)", totalKwh: 115, price: 14100 };
+        }
+        return { name: "Deye / BICODI HV Battery Cabinet (120 kWh + BMS)", totalKwh: 120, price: 15200 };
+      }
+
+      // خيارات بطاريات الليثيوم القياسية (48V)
+      if (requiredKwh <= 10.5) {
+        return { name: "1 بطارية AOKLY سعة 10.24 kWh", totalKwh: 10.24, price: 1390 };
+      }
+      if (requiredKwh <= 12.5) {
+        return { name: "1 بطارية BICODI سعة 12 kWh", totalKwh: 12, price: 1400 };
+      }
+      if (requiredKwh <= 18) {
+        return { name: "1 بطارية BICODI سعة 17.66 kWh", totalKwh: 17.66, price: 2100 };
+      }
+      if (requiredKwh <= 24.5) {
+        return { name: "2 بطارية BICODI سعة 12 kWh (الإجمالي 24 kWh)", totalKwh: 24, price: 2800 };
+      }
+      if (requiredKwh <= 36) {
+        return { name: "2 بطارية BICODI سعة 17.66 kWh (الإجمالي 35.32 kWh)", totalKwh: 35.32, price: 4200 };
+      }
+      if (requiredKwh <= 46) {
+        return { name: "3 بطاريات AOKLY سعة 15 kWh (الإجمالي 45 kWh)", totalKwh: 45, price: 5100 };
+      }
+      if (requiredKwh <= 54) {
+        return { name: "3 بطاريات BICODI سعة 17.66 kWh (الإجمالي 52.98 kWh)", totalKwh: 52.98, price: 6300 };
+      }
+
+      const count = Math.ceil(requiredKwh / 17.66);
+      return {
+        name: `${count} بطاريات BICODI سعة 17.66 kWh`,
+        totalKwh: +(count * 17.66).toFixed(2),
+        price: count * 2100
+      };
+    }
+
+    function calculateSystem() {
+      const dayAmps = parseFloat(document.getElementById("dayAmps").value) || 0;
+      const nightAmps = parseFloat(document.getElementById("nightAmps").value) || 0;
+      const nightHours = parseFloat(document.getElementById("nightHours").value) || 0;
+      const isEconomy = document.getElementById("economyMode").checked;
+      const isHV = document.getElementById("hvMode").checked;
+
+      // 1. سعة البطاريات
+      const batteryKwh = +(nightAmps * CONSTANTS.batteryFactor * nightHours).toFixed(2);
+      const battery = selectBatteryBank(batteryKwh, isHV);
+
+      // 2. قدرة العاكس
+      const dayKw = +((dayAmps * CONSTANTS.voltage) / 1000).toFixed(2);
+      const inverterMarginKw = +(dayKw * 1.2).toFixed(2);
+      const inverter = selectInverter(inverterMarginKw, isEconomy, isHV);
+
+      // 3. مصفوفة الألواح وتوزيع السلاسل
+      const chargingKw = batteryKwh / CONSTANTS.sunHours;
+      const continuousKw = dayKw + chargingKw;
+      const requiredKwp = continuousKw / CONSTANTS.lossFactor;
+      const rawPanels = Math.ceil((requiredKwp * 1000) / CONSTANTS.panelWatts);
+      const arrayPlan = distributePanelsEqual(rawPanels, isHV);
+      const actualKwp = +((arrayPlan.panels * CONSTANTS.panelWatts) / 1000).toFixed(2);
+
+      // 4. التكاليف
+      const panelsCost = arrayPlan.panels * CONSTANTS.panelPrice;
+      const dcCost = arrayPlan.strings * CONSTANTS.dcAccessoryPerString;
+      const totalDcMeters = arrayPlan.strings * CONSTANTS.dcWireMetersPerString;
+      const totalCost =
+        inverter.price +
+        battery.price +
+        panelsCost +
+        dcCost +
+        CONSTANTS.acBoardPrice +
+        CONSTANTS.earthingPrice;
+
+      // عرض الإحصائيات
+      document.getElementById("statsGrid").innerHTML = `
+        <div class="stat-box">
+          <div class="title">الطاقة الليلية المطلوبة</div>
+          <div class="val">${batteryKwh} kWh</div>
+        </div>
+        <div class="stat-box">
+          <div class="title">الحمل النهاري (مع 20% أمان)</div>
+          <div class="val">${dayKw} kW (${inverterMarginKw} kW)</div>
+        </div>
+        <div class="stat-box">
+          <div class="title">عدد الألواح (640W)</div>
+          <div class="val">${arrayPlan.panels} لوح (${actualKwp} kWp)</div>
+        </div>
+        <div class="stat-box">
+          <div class="title">توزيع السلاسل</div>
+          <div class="val">${arrayPlan.strings} × ${arrayPlan.perString} ألواح</div>
+        </div>
+      `;
+
+      // عرض جدول الكلفة
+      document.getElementById("costBody").innerHTML = `
+        <tr>
+          <td><strong>العاكس (Inverter)</strong></td>
+          <td>${inverter.name}</td>
+          <td><strong>$${inverter.price.toLocaleString()}</strong></td>
+        </tr>
+        <tr>
+          <td><strong>بنك البطاريات</strong></td>
+          <td>${battery.name}</td>
+          <td><strong>$${battery.price.toLocaleString()}</strong></td>
+        </tr>
+        <tr>
+          <td><strong>الألواح والهياكل</strong></td>
+          <td>${arrayPlan.panels} لوح 640W ($${CONSTANTS.panelPrice} × ${arrayPlan.panels}) — موزعة ${arrayPlan.strings} سلاسل × ${arrayPlan.perString} ألواح</td>
+          <td><strong>$${panelsCost.toLocaleString()}</strong></td>
+        </tr>
+        <tr>
+          <td><strong>ملحقات الـ DC والقواطع</strong></td>
+          <td>${arrayPlan.strings} سلاسل × $${CONSTANTS.dcAccessoryPerString} (يشمل ${totalDcMeters}m أسلاك DC + قواطع + MC4 + فيوز + أنابيب)</td>
+          <td><strong>$${dcCost.toLocaleString()}</strong></td>
+        </tr>
+        <tr>
+          <td><strong>بورد الـ AC والتوزيع</strong></td>
+          <td>قاطع 60A ($6) + 2 جوزة حماية ذكية ($18)</td>
+          <td><strong>$${CONSTANTS.acBoardPrice}</strong></td>
+        </tr>
+        <tr>
+          <td><strong>منظومة التأريض الشاملة</strong></td>
+          <td>وتد نحاسي ($20) + سلك 30m ($100) + مادة تأريض ($20) + أجور ($20)</td>
+          <td><strong>$${CONSTANTS.earthingPrice}</strong></td>
+        </tr>
+        <tr class="total-row">
+          <td colspan="2">الإجمالي النهائي (عدا أجور النصب)</td>
+          <td>$${totalCost.toLocaleString()}</td>
+        </tr>
+      `;
+
+      document.getElementById("technicalNote").textContent =
+        `تم الحساب وفق 9 ساعات إشعاع شمسي ومعامل فقد 10% مع ضمان مساواة عدد الألواح في جميع السلاسل (${arrayPlan.perString} ألواح لكل سلسلة).`;
+    }
+
+    // تشغيل الحساب تلقائياً عند فتح الصفحة
+    calculateSystem();
+  </script>
+</body>
+</html>
